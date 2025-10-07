@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TECH SERVICES - Usuário</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+        .gradient-header { background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.2); }
+        .hidden { display: none; }
+        .flex { display: flex; }
+        .btn-loading { opacity: 0.7; pointer-events: none; }
+        .daily-card { border-left: 4px solid #3B82F6; background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%); }
+        .monthly-card { border-left: 4px solid #10B981; background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%); }
+        .pulse-animation { animation: pulse 2s infinite; }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        .payment-option { transition: all 0.3s ease; }
+        .payment-option:hover { transform: scale(1.02); }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        /* Melhorias para mobile */
+        @media (max-width: 640px) {
+            .mobile-padding { padding: 1rem; }
+            .mobile-text { font-size: 0.875rem; }
+            .mobile-btn { padding: 1rem; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div id="app">
+        <!-- Loading -->
+        <div id="loading" class="fixed inset-0 bg-white flex items-center justify-center z-50 fade-in">
+            <div class="text-center">
+                <div class="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p class="text-gray-600">Carregando TECH SERVICES...</p>
+            </div>
+        </div>
+
+        <!-- Auth Screen -->
+        <div id="auth-screen" class="min-h-screen hidden fade-in">
+            <div class="container mx-auto px-4 py-8 mobile-padding">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 md:w-24 md:h-24 gradient-bg rounded-3xl mx-auto mb-4 md:mb-6 flex items-center justify-center pulse-animation shadow-2xl">
+                        <span class="text-white font-bold text-2xl md:text-3xl">TS</span>
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2 bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">TECH SERVICES</h1>
+                    <p class="text-gray-600 text-base md:text-lg">Soluções Digitais Premium</p>
+                </div>
+
+                <!-- Login Form -->
+                <div id="login-form" class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 mb-6 border border-blue-100 slide-in">
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-900 mb-4 md:mb-6 text-center">Entrar no TECH SERVICES</h2>
+                    <div class="space-y-4 md:space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">📧 Email</label>
+                            <input type="email" id="login-email" class="w-full px-4 py-3 md:py-4 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" placeholder="seu@email.com" value="teste@teste.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">🔒 Senha</label>
+                            <input type="password" id="login-password" class="w-full px-4 py-3 md:py-4 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" placeholder="Sua senha" value="123456">
+                        </div>
+                        <button onclick="login()" id="login-btn" class="w-full gradient-bg text-white py-3 md:py-4 px-4 rounded-2xl hover:opacity-90 transition-all font-semibold text-base md:text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 mobile-btn">
+                            🚀 Entrar no TECH SERVICES
+                        </button>
+                    </div>
+                    <p class="text-center mt-4 md:mt-6 text-gray-600 mobile-text">Não tem conta? <button onclick="showRegister()" class="text-blue-600 font-semibold hover:text-blue-800 transition-colors">Criar conta agora</button></p>
+                </div>
+
+                <!-- Register Form -->
+                <div id="register-form" class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 hidden border border-blue-100 slide-in">
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-900 mb-4 md:mb-6 text-center">Junte-se ao TECH SERVICES</h2>
+                    <div class="space-y-4 md:space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">👤 Nome Completo</label>
+                            <input type="text" id="register-name" class="w-full px-4 py-3 md:py-4 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" placeholder="Seu nome completo">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">📧 Email</label>
+                            <input type="email" id="register-email" class="w-full px-4 py-3 md:py-4 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" placeholder="seu@email.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">🔒 Senha</label>
+                            <input type="password" id="register-password" class="w-full px-4 py-3 md:py-4 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" placeholder="Mínimo 6 caracteres">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">📱 Número Vodacom</label>
+                            <div class="flex">
+                                <span class="inline-flex items-center px-3 md:px-4 rounded-l-2xl border-2 border-r-0 border-gray-200 bg-blue-50 text-blue-600 font-semibold text-sm md:text-base">+258</span>
+                                <input type="tel" id="register-phone" class="flex-1 rounded-r-2xl px-3 md:px-4 py-3 md:py-4 border-2 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" placeholder="84/85xxxxxxx">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2 md:mb-3">📍 Província</label>
+                            <select id="register-province" class="w-full px-4 py-3 md:py-4 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text">
+                                <option value="">Selecione sua província</option>
+                                <option>Maputo Cidade</option>
+                                <option>Maputo Província</option>
+                                <option>Gaza</option>
+                                <option>Inhambane</option>
+                                <option>Sofala</option>
+                                <option>Manica</option>
+                                <option>Tete</option>
+                                <option>Zambézia</option>
+                                <option>Nampula</option>
+                                <option>Cabo Delgado</option>
+                                <option>Niassa</option>
+                            </select>
+                        </div>
+                        <button onclick="register()" id="register-btn" class="w-full gradient-bg text-white py-3 md:py-4 px-4 rounded-2xl hover:opacity-90 transition-all font-semibold text-base md:text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 mobile-btn">
+                            ✨ Criar Minha Conta
+                        </button>
+                    </div>
+                    <p class="text-center mt-4 md:mt-6 text-gray-600 mobile-text">Já tem conta? <button onclick="showLogin()" class="text-blue-600 font-semibold hover:text-blue-800 transition-colors">Fazer login</button></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div id="main-app" class="min-h-screen hidden fade-in">
+            <!-- Header -->
+            <div class="gradient-header shadow-2xl border-b border-blue-300 sticky top-0 z-40">
+                <div class="px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
+                    <div class="flex items-center space-x-3 md:space-x-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+                            <span class="text-white font-bold text-lg md:text-xl">TS</span>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-white text-lg md:text-xl">TECH SERVICES</h1>
+                            <p class="text-xs text-blue-100">Soluções Digitais Premium</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3 md:space-x-4">
+                        <button onclick="logout()" class="p-2 md:p-3 bg-white/20 rounded-xl text-white hover:bg-white/30 transition-all backdrop-blur-sm">
+                            <i data-lucide="log-out" class="w-4 h-4 md:w-5 md:h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-4 md:p-6 pb-20 md:pb-24">
+                <!-- Welcome Card -->
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-2xl mb-6 md:mb-8 text-white slide-in">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="font-bold text-xl md:text-2xl mb-1 md:mb-2" id="welcome-name">Olá, Utilizador!</h2>
+                            <p class="text-blue-100 flex items-center text-sm md:text-base">
+                                <i data-lucide="map-pin" class="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2"></i>
+                                <span id="user-province">Província</span> • <span id="user-phone">Número</span>
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 md:w-16 md:h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+                            <i data-lucide="user" class="w-5 h-5 md:w-8 md:h-8 text-white"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Packages -->
+                <div class="mb-6 md:mb-8">
+                    <h3 class="text-lg md:text-xl font-bold text-gray-900 mb-4 md:mb-6 flex items-center">
+                        <i data-lucide="package" class="w-5 h-5 md:w-6 md:h-6 mr-2 md:mr-3 text-blue-600"></i>
+                        Pacotes Disponíveis
+                    </h3>
+                    
+                    <!-- Diário Section -->
+                    <div class="mb-6 md:mb-8">
+                        <h4 class="font-semibold text-blue-700 mb-3 md:mb-4 flex items-center text-base md:text-lg">
+                            <i data-lucide="sun" class="w-4 h-4 md:w-5 md:h-5 mr-2 md:mr-3"></i>
+                            📅 Pacotes Diários
+                        </h4>
+                        <div class="grid grid-cols-1 gap-4 md:gap-6" id="daily-packages-container">
+                            <div class="text-center py-6 md:py-8 text-gray-500 bg-white/50 rounded-2xl">
+                                <i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 text-gray-400"></i>
+                                <p class="mobile-text">Carregando pacotes diários...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mensal Section -->
+                    <div>
+                        <h4 class="font-semibold text-green-600 mb-3 md:mb-4 flex items-center text-base md:text-lg">
+                            <i data-lucide="calendar" class="w-4 h-4 md:w-5 md:h-5 mr-2 md:mr-3"></i>
+                            📊 Pacotes Mensais
+                        </h4>
+                        <div class="grid grid-cols-1 gap-4 md:gap-6" id="monthly-packages-container">
+                            <div class="text-center py-6 md:py-8 text-gray-500 bg-white/50 rounded-2xl">
+                                <i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 text-gray-400"></i>
+                                <p class="mobile-text">Carregando pacotes mensais...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Methods -->
+                <div class="bg-white rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-2xl border border-blue-100 mb-4 md:mb-6 slide-in">
+                    <h4 class="font-bold text-gray-900 mb-3 md:mb-4 flex items-center text-base md:text-lg">
+                        <i data-lucide="credit-card" class="w-5 h-5 md:w-6 md:h-6 mr-2 md:mr-3 text-blue-600"></i>
+                        💳 Formas de Pagamento
+                    </h4>
+                    <div class="grid grid-cols-2 gap-3 md:gap-4">
+                        <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-xl md:rounded-2xl p-3 md:p-4 text-center shadow-lg transform hover:-translate-y-1 transition-all cursor-pointer">
+                            <div class="font-bold text-white text-base md:text-lg">M-Pesa</div>
+                            <div class="text-green-100 text-xs md:text-sm">Pagamento móvel</div>
+                        </div>
+                        <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl md:rounded-2xl p-3 md:p-4 text-center shadow-lg transform hover:-translate-y-1 transition-all cursor-pointer">
+                            <div class="font-bold text-white text-base md:text-lg">E-Mola</div>
+                            <div class="text-blue-100 text-xs md:text-sm">Carteira digital</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-blue-200 px-4 md:px-6 py-3 md:py-4 shadow-2xl rounded-t-3xl">
+                <div class="flex justify-around">
+                    <button class="flex flex-col items-center text-blue-600 font-semibold">
+                        <i data-lucide="package" class="w-5 h-5 md:w-7 md:h-7 mb-1 md:mb-2"></i>
+                        <span class="text-xs md:text-sm">Pacotes</span>
+                    </button>
+                    <button onclick="openSupport()" class="flex flex-col items-center text-gray-600 hover:text-blue-600 transition-colors">
+                        <i data-lucide="message-circle" class="w-5 h-5 md:w-7 md:h-7 mb-1 md:mb-2"></i>
+                        <span class="text-xs md:text-sm">Suporte</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Modal -->
+        <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-2xl p-4 md:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto border-2 border-blue-200 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-900">💰 Finalizar Compra</h3>
+                    <button onclick="hidePaymentModal()" class="text-gray-500 hover:text-gray-700">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                
+                <!-- Package Info -->
+                <div id="payment-package-info" class="bg-blue-50 rounded-xl p-4 mb-4">
+                    <!-- Info será preenchida via JavaScript -->
+                </div>
+
+                <!-- Payment Instructions -->
+                <div class="mb-6">
+                    <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                        <i data-lucide="credit-card" class="w-5 h-5 mr-2 text-blue-600"></i>
+                        💰 FORMAS DE PAGAMENTO
+                    </h4>
+                    
+                    <!-- M-PESA -->
+                    <div class="payment-option bg-gradient-to-r from-green-50 to-green-100 border border-green-200 rounded-xl p-4 mb-3">
+                        <div class="flex items-center mb-2">
+                            <div class="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center mr-3">
+                                <span class="text-white font-bold text-sm">MP</span>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-green-800">M-PESA</h5>
+                                <div class="text-sm text-green-700">
+                                    <p>📞 Número: <strong>856018241</strong></p>
+                                    <p>👤 Titular: <strong>Felix</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- E-MOLA -->
+                    <div class="payment-option bg-gradient-to-r from-orange-50 to-orange-100 border border-orange-200 rounded-xl p-4 mb-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center mr-3">
+                                <span class="text-white font-bold text-sm">EM</span>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-orange-800">E-MOLA</h5>
+                                <div class="text-sm text-orange-700">
+                                    <p>📞 Número: <strong>861563789</strong></p>
+                                    <p>👤 Titular: <strong>Felix</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800">
+                        <p class="font-semibold">⚠️ Importante:</p>
+                        <p>• Transfira o valor exato do pacote</p>
+                        <p>• Guarde o comprovativo da transferência</p>
+                        <p>• O processo é concluído em 5-15 minutos após confirmação</p>
+                    </div>
+                </div>
+
+                <!-- Payment Confirmation -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            ✅ Envie o comprovativo 
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <textarea 
+                            id="payment-receipt" 
+                            class="w-full px-3 py-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" 
+                            placeholder="Cole aqui o comprovativo de pagamento ou descreva como fez a transferência..."
+                            rows="3"
+                        ></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            ✅ Envie o número de destino
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="tel" 
+                            id="payment-destination" 
+                            class="w-full px-3 py-2 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all mobile-text" 
+                            placeholder="Número usado para receber os dados (84/85xxxxxxx)"
+                        >
+                    </div>
+
+                    <div class="flex items-center">
+                        <input 
+                            type="checkbox" 
+                            id="payment-confirm" 
+                            class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        >
+                        <label for="payment-confirm" class="ml-2 block text-sm text-gray-900">
+                            Confirmo que já efetuei o pagamento
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex space-x-3 mt-6">
+                    <button 
+                        onclick="hidePaymentModal()" 
+                        class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg text-gray-700 text-sm font-medium hover:border-gray-400 transition-all"
+                    >
+                        Cancelar
+                    </button>
+                    <button 
+                        onclick="confirmPayment()" 
+                        id="confirm-payment-btn"
+                        class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium shadow-lg hover:shadow-xl transition-all"
+                    >
+                        📤 Enviar para WhatsApp
+                    </button>
+                </div>
+
+                <div class="mt-4 text-center">
+                    <button 
+                        onclick="openWhatsAppWithoutPayment()" 
+                        class="text-blue-600 text-sm font-medium hover:text-blue-800 transition-colors"
+                    >
+                        🤔 Ainda não transferi, quero comprar depois
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration - CONFIGURAÇÃO ATUALIZADA
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5bBLmXfKX5UZhftxb-T3ufDn-yyZSe_w",
+            authDomain: "felix-59cc9.firebaseapp.com",
+            projectId: "felix-59cc9",
+            storageBucket: "felix-59cc9.firebasestorage.app",
+            messagingSenderId: "395419982595",
+            appId: "1:395419982595:web:75f9760221eff40a432736",
+            measurementId: "G-Q2G267QR2V"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let currentUser = null;
+        const YOUR_WHATSAPP_NUMBER = "258855361571";
+        let currentPackage = null;
+
+        // Inicializar a aplicação
+        function initApp() {
+            console.log("Inicializando aplicação TECH SERVICES...");
+            lucide.createIcons();
+            
+            // Verificar estado de autenticação
+            auth.onAuthStateChanged((user) => {
+                console.log("Estado de autenticação alterado:", user ? "Usuário logado" : "Usuário não logado");
+                if (user) {
+                    currentUser = user;
+                    loadUserData();
+                } else {
+                    showAuthScreen();
+                }
+                hideLoading();
+            });
+        }
+
+        function showAuthScreen() {
+            console.log("Mostrando tela de autenticação");
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            showLogin();
+        }
+
+        function showLogin() {
+            console.log("Mostrando formulário de login");
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+        }
+
+        function showRegister() {
+            console.log("Mostrando formulário de registro");
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+        }
+
+        function showMainApp() {
+            console.log("Mostrando aplicação principal");
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            updateUserInfo();
+            loadPackages();
+        }
+
+        function hideLoading() {
+            console.log("Escondendo loading");
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function setButtonLoading(buttonId, isLoading) {
+            const button = document.getElementById(buttonId);
+            if (isLoading) {
+                button.classList.add('btn-loading');
+                button.innerHTML = '<div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>';
+            } else {
+                button.classList.remove('btn-loading');
+                if (buttonId === 'login-btn') {
+                    button.textContent = '🚀 Entrar no TECH SERVICES';
+                } else if (buttonId === 'confirm-payment-btn') {
+                    button.textContent = '📤 Enviar para WhatsApp';
+                } else {
+                    button.textContent = '✨ Criar Minha Conta';
+                }
+            }
+        }
+
+        // Funções do Modal de Pagamento
+        function showPaymentModal(packageId, packageCategory, packagePrice, packageData, packagePeriod) {
+            currentPackage = {
+                id: packageId,
+                category: packageCategory,
+                price: packagePrice,
+                data: packageData,
+                period: packagePeriod
+            };
+
+            // Atualizar informações do pacote no modal
+            document.getElementById('payment-package-info').innerHTML = `
+                <div class="text-center">
+                    <div class="text-3xl mb-2">📦</div>
+                    <h4 class="font-bold text-gray-900">${packageCategory}: ${packageData}</h4>
+                    <p class="text-gray-600">${packagePeriod}</p>
+                    <p class="text-2xl font-bold text-blue-600 mt-2">${packagePrice} MT</p>
+                </div>
+            `;
+
+            // Limpar campos do formulário
+            document.getElementById('payment-receipt').value = '';
+            document.getElementById('payment-destination').value = '';
+            document.getElementById('payment-confirm').checked = false;
+
+            // Mostrar modal
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        function hidePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+            currentPackage = null;
+        }
+
+        async function confirmPayment() {
+            if (!currentPackage || !currentUser || !currentUser.data) {
+                alert('Erro ao processar pagamento. Tente novamente.');
+                return;
+            }
+
+            const receipt = document.getElementById('payment-receipt').value.trim();
+            const destination = document.getElementById('payment-destination').value.trim();
+            const confirmed = document.getElementById('payment-confirm').checked;
+
+            if (!confirmed) {
+                alert('Por favor, confirme que já efetuou o pagamento.');
+                return;
+            }
+
+            if (!receipt) {
+                alert('Por favor, forneça o comprovativo de pagamento.');
+                return;
+            }
+
+            if (!destination) {
+                alert('Por favor, forneça o número de destino.');
+                return;
+            }
+
+            if (!destination.startsWith('84') && !destination.startsWith('85')) {
+                alert('Por favor, insira um número Vodacom válido (84/85).');
+                return;
+            }
+
+            setButtonLoading('confirm-payment-btn', true);
+
+            try {
+                // Registrar clique no pacote
+                await db.collection('packages').doc(currentPackage.id).update({
+                    clicks: firebase.firestore.FieldValue.increment(1),
+                    lastClicked: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Criar mensagem para WhatsApp
+                let message = `🛒 COMPRA NO TECH SERVICES%0A%0A` +
+                             `📦 Pacote: ${currentPackage.category} - ${currentPackage.data}%0A` +
+                             `⏰ Validade: ${currentPackage.period}%0A` +
+                             `💰 Preço: ${currentPackage.price} MT%0A%0A` +
+                             `👤 Cliente: ${currentUser.data.name}%0A` +
+                             `📱 Telefone: ${currentUser.data.phone}%0A` +
+                             `📍 Província: ${currentUser.data.province}%0A%0A` +
+                             `🎯 Número Destino: ${destination}%0A` +
+                             `📋 Comprovativo:%0A${receipt}%0A%0A` +
+                             `✅ PAGAMENTO CONFIRMADO PELO CLIENTE`;
+
+                const whatsappUrl = `https://wa.me/${YOUR_WHATSAPP_NUMBER}?text=${message}`;
+                
+                // Fechar modal e abrir WhatsApp
+                hidePaymentModal();
+                window.open(whatsappUrl, '_blank');
+
+            } catch (error) {
+                console.error('Erro ao processar pagamento:', error);
+                alert('Erro ao processar sua compra. Tente novamente.');
+            } finally {
+                setButtonLoading('confirm-payment-btn', false);
+            }
+        }
+
+        function openWhatsAppWithoutPayment() {
+            if (!currentPackage || !currentUser || !currentUser.data) {
+                alert('Erro ao processar solicitação. Tente novamente.');
+                return;
+            }
+
+            const message = `🛒 COMPRA NO TECH SERVICES%0A%0A` +
+                           `📦 Pacote: ${currentPackage.category} - ${currentPackage.data}%0A` +
+                           `⏰ Validade: ${currentPackage.period}%0A` +
+                           `💰 Preço: ${currentPackage.price} MT%0A%0A` +
+                           `👤 Cliente: ${currentUser.data.name}%0A` +
+                           `📱 Telefone: ${currentUser.data.phone}%0A` +
+                           `📍 Província: ${currentUser.data.province}%0A%0A` +
+                           `🤔 Cliente ainda não transferiu, quer comprar depois do atendimento`;
+
+            const whatsappUrl = `https://wa.me/${YOUR_WHATSAPP_NUMBER}?text=${message}`;
+            
+            hidePaymentModal();
+            window.open(whatsappUrl, '_blank');
+        }
+
+        // Função de compra
+        async function buyPackage(packageId, packageCategory, packagePrice, packageData, packagePeriod) {
+            console.log("Iniciando compra do pacote:", packageId);
+            if (!currentUser || !currentUser.data) {
+                alert('Por favor, faça login primeiro');
+                return;
+            }
+            
+            showPaymentModal(packageId, packageCategory, packagePrice, packageData, packagePeriod);
+        }
+
+        async function login() {
+            console.log("Iniciando processo de login");
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            if (!email || !password) {
+                alert('Por favor, preencha todos os campos');
+                return;
+            }
+
+            setButtonLoading('login-btn', true);
+
+            try {
+                console.log("Tentando login com Firebase Auth");
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                console.log("Login realizado com sucesso:", userCredential.user.uid);
+                
+            } catch (error) {
+                console.error("Erro no login:", error);
+                setButtonLoading('login-btn', false);
+                alert('Erro ao entrar: ' + error.message);
+            }
+        }
+
+        async function register() {
+            console.log("Iniciando processo de registro");
+            const name = document.getElementById('register-name').value.trim();
+            const email = document.getElementById('register-email').value.trim();
+            const password = document.getElementById('register-password').value;
+            const phone = document.getElementById('register-phone').value.trim();
+            const province = document.getElementById('register-province').value;
+            
+            if (!name || !email || !password || !phone || !province) {
+                alert('Por favor, preencha todos os campos');
+                return;
+            }
+
+            if (!phone.startsWith('84') && !phone.startsWith('85')) {
+                alert('Apenas números Vodacom (84/85) são aceitos');
+                return;
+            }
+
+            setButtonLoading('register-btn', true);
+
+            try {
+                console.log("Criando usuário no Firebase Auth");
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                console.log("Usuário criado, salvando dados no Firestore");
+                
+                await db.collection('users').doc(userCredential.user.uid).set({
+                    name: name,
+                    email: email,
+                    phone: '+258' + phone,
+                    province: province,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    role: 'user',
+                    blocked: false
+                });
+                
+                console.log("Registro concluído com sucesso");
+                
+            } catch (error) {
+                console.error("Erro no registro:", error);
+                setButtonLoading('register-btn', false);
+                alert('Erro ao criar conta: ' + error.message);
+            }
+        }
+
+        async function loadUserData() {
+            console.log("Carregando dados do usuário para:", currentUser.uid);
+            try {
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                
+                if (userDoc.exists) {
+                    const userData = userDoc.data();
+                    console.log("Dados do usuário encontrados:", userData);
+                    
+                    if (userData.blocked) {
+                        console.log("Usuário bloqueado, fazendo logout");
+                        await auth.signOut();
+                        alert('Sua conta foi bloqueada. Entre em contato com o suporte.');
+                        return;
+                    }
+                    
+                    currentUser.data = userData;
+                    console.log("Dados carregados, mostrando aplicação principal");
+                    showMainApp();
+                } else {
+                    console.log("Dados do usuário não encontrados no Firestore");
+                    await db.collection('users').doc(currentUser.uid).set({
+                        name: currentUser.email.split('@')[0],
+                        email: currentUser.email,
+                        phone: '+258840000000',
+                        province: 'Maputo Cidade',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        role: 'user',
+                        blocked: false
+                    });
+                    
+                    console.log("Dados básicos criados, recarregando...");
+                    loadUserData();
+                }
+            } catch (error) {
+                console.error('Erro ao carregar dados do usuário:', error);
+                showMainApp();
+            }
+        }
+
+        function updateUserInfo() {
+            console.log("Atualizando informações do usuário na interface");
+            if (currentUser && currentUser.data) {
+                document.getElementById('welcome-name').textContent = `Olá, ${currentUser.data.name.split(' ')[0]}!`;
+                document.getElementById('user-province').textContent = currentUser.data.province;
+                document.getElementById('user-phone').textContent = currentUser.data.phone;
+            } else {
+                document.getElementById('welcome-name').textContent = `Olá, ${currentUser.email.split('@')[0]}!`;
+                document.getElementById('user-province').textContent = 'Maputo Cidade';
+                document.getElementById('user-phone').textContent = '+258840000000';
+            }
+        }
+
+        function loadPackages() {
+            console.log("Carregando pacotes do Firestore");
+            db.collection('packages').where('active', '==', true)
+                .onSnapshot((snapshot) => {
+                    console.log("Pacotes recebidos:", snapshot.size);
+                    const dailyContainer = document.getElementById('daily-packages-container');
+                    const monthlyContainer = document.getElementById('monthly-packages-container');
+                    
+                    dailyContainer.innerHTML = '';
+                    monthlyContainer.innerHTML = '';
+                    
+                    if (snapshot.empty) {
+                        console.log("Nenhum pacote ativo encontrado");
+                        dailyContainer.innerHTML = '<div class="text-center py-6 md:py-8 text-gray-500 bg-white/50 rounded-2xl"><i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 text-gray-400"></i><p class="mobile-text">Nenhum pacote diário disponível</p></div>';
+                        monthlyContainer.innerHTML = '<div class="text-center py-6 md:py-8 text-gray-500 bg-white/50 rounded-2xl"><i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 text-gray-400"></i><p class="mobile-text">Nenhum pacote mensal disponível</p></div>';
+                        return;
+                    }
+                    
+                    let hasDaily = false;
+                    let hasMonthly = false;
+                    
+                    snapshot.forEach((doc) => {
+                        const pkg = doc.data();
+                        console.log("Processando pacote:", pkg);
+                        const packageHTML = `
+                            <div class="bg-white rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-2xl border border-gray-200 card-hover ${pkg.category === 'Diário' ? 'daily-card' : 'monthly-card'}">
+                                <div class="text-center mb-4 md:mb-6">
+                                    <div class="text-3xl md:text-4xl mb-2 md:mb-3">${pkg.icon || '📦'}</div>
+                                    <h3 class="font-bold text-gray-900 text-lg md:text-xl">${pkg.category}: ${pkg.data}</h3>
+                                    <p class="text-gray-600 mobile-text">${pkg.period}</p>
+                                </div>
+                                <div class="text-center mb-4 md:mb-6">
+                                    <span class="text-2xl md:text-3xl font-bold text-gray-900">${pkg.price}</span>
+                                    <span class="text-gray-600 ml-1 md:ml-2">MT</span>
+                                </div>
+                                <button onclick="buyPackage('${doc.id}', '${pkg.category}', ${pkg.price}, '${pkg.data}', '${pkg.period}')" 
+                                    class="w-full gradient-bg text-white py-3 md:py-4 px-4 rounded-2xl hover:opacity-90 transition-all font-semibold text-base md:text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 mobile-btn">
+                                    🛒 Comprar Agora
+                                </button>
+                            </div>
+                        `;
+                        
+                        if (pkg.category === 'Diário') {
+                            dailyContainer.innerHTML += packageHTML;
+                            hasDaily = true;
+                        } else if (pkg.category === 'Mensal') {
+                            monthlyContainer.innerHTML += packageHTML;
+                            hasMonthly = true;
+                        }
+                    });
+                    
+                    if (!hasDaily) {
+                        dailyContainer.innerHTML = '<div class="text-center py-6 md:py-8 text-gray-500 bg-white/50 rounded-2xl"><i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 text-gray-400"></i><p class="mobile-text">Nenhum pacote diário disponível</p></div>';
+                    }
+                    
+                    if (!hasMonthly) {
+                        monthlyContainer.innerHTML = '<div class="text-center py-6 md:py-8 text-gray-500 bg-white/50 rounded-2xl"><i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 text-gray-400"></i><p class="mobile-text">Nenhum pacote mensal disponível</p></div>';
+                    }
+                    
+                    lucide.createIcons();
+                    console.log("Pacotes carregados com sucesso");
+                }, (error) => {
+                    console.error('Erro ao carregar pacotes:', error);
+                    alert('Erro ao carregar pacotes. Tente novamente.');
+                });
+        }
+
+        function openSupport() {
+            console.log("Abrindo suporte");
+            if (!currentUser || !currentUser.data) {
+                alert('Por favor, faça login primeiro');
+                return;
+            }
+            
+            const message = `🆘 SUPORTE TÉCNICO DO TECH SERVICES%0A%0A` +
+                           `👤 Nome: ${currentUser.data.name}%0A` +
+                           `📱 Número: ${currentUser.data.phone}%0A` +
+                           `📍 Província: ${currentUser.data.province}%0A%0A` +
+                           `❓ Descreva seu problema:`;
+            
+            const whatsappUrl = `https://wa.me/${YOUR_WHATSAPP_NUMBER}?text=${message}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        async function logout() {
+            console.log("Fazendo logout");
+            if (confirm('Tem certeza que deseja sair?')) {
+                try {
+                    await auth.signOut();
+                    console.log("Logout realizado com sucesso");
+                } catch (error) {
+                    console.error("Erro no logout:", error);
+                    alert('Erro ao sair: ' + error.message);
+                }
+            }
+        }
+
+        // Inicializar a aplicação quando a página carregar
+        window.addEventListener('load', function() {
+            console.log("Página carregada, inicializando app...");
+            initApp();
+        });
+
+        // Prevenir comportamento padrão de formulário
+        document.addEventListener('submit', function(e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
